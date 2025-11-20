@@ -1,0 +1,213 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>Student Manager</title>
+
+  <style>
+    body {
+      font-family: Arial, sans-serif;
+      background: #f2f2f2;
+      margin: 0;
+      padding: 40px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+    }
+
+    h1 {
+      color: #222;
+      margin-bottom: 25px;
+    }
+
+    .card {
+      background: white;
+      width: 420px;
+      padding: 20px;
+      border-radius: 10px;
+      box-shadow: 0 3px 10px rgba(0,0,0,0.15);
+      margin-bottom: 25px;
+    }
+
+    .card h2 {
+      margin-top: 0;
+      margin-bottom: 15px;
+      color: #444;
+    }
+
+    input {
+      width: 100%;
+      padding: 10px;
+      margin: 6px 0 12px 0;
+      border-radius: 6px;
+      border: 1px solid #ccc;
+      font-size: 15px;
+      box-sizing: border-box;
+    }
+
+    button {
+      width: 100%;
+      padding: 12px;
+      border: none;
+      background: #007bff;
+      color: white;
+      border-radius: 6px;
+      font-size: 15px;
+      font-weight: bold;
+      cursor: pointer;
+      margin-top: 10px;
+    }
+
+    button:hover {
+      background: #005fcc;
+    }
+
+    .student-box {
+      background: #fff;
+      padding: 12px;
+      border-radius: 8px;
+      margin: 8px 0;
+      box-shadow: 0 1px 6px rgba(0,0,0,0.08);
+    }
+
+    .error {
+      color: red;
+      margin-top: 10px;
+    }
+
+    .success {
+      color: green;
+      margin-top: 10px;
+    }
+  </style>
+</head>
+<body>
+
+  <h1>Student Manager</h1>
+
+  <!-- ADD STUDENT -->
+  <div class="card">
+    <h2>Add Student</h2>
+    <input id="name" type="text" placeholder="Enter name" />
+    <input id="marks" type="number" placeholder="Enter marks" />
+    <button onclick="addStudent()">Add Student</button>
+    <div id="addMessage"></div>
+  </div>
+
+  <!-- GET STUDENT BY ID -->
+  <div class="card">
+    <h2>Get Student by ID</h2>
+    <input id="studentId" type="number" placeholder="Enter ID" />
+    <button onclick="getStudentById()">Get Student</button>
+    <div id="singleStudent"></div>
+  </div>
+
+  <!-- LIST ALL STUDENTS -->
+  <div class="card">
+    <h2>All Students</h2>
+    <button onclick="loadStudents()">Refresh List</button>
+    <div id="studentsList"></div>
+  </div>
+
+
+  <script>
+    const API_URL = "http://localhost:3001";
+
+    // Load all students on page load
+    window.onload = loadStudents;
+
+    // GET ALL STUDENTS
+    async function loadStudents() {
+      try {
+        const res = await fetch(`${API_URL}/students`);
+        const students = await res.json();
+
+        const list = document.getElementById("studentsList");
+        list.innerHTML = "";
+
+        if (students.length === 0) {
+          list.innerHTML = "<p>No students found.</p>";
+          return;
+        }
+
+        students.forEach(s => {
+          list.innerHTML += `
+            <div class="student-box">
+              <b>ID:</b> ${s.id}<br>
+              <b>Name:</b> ${s.name}<br>
+              <b>Marks:</b> ${s.marks}
+            </div>
+          `;
+        });
+      } catch (error) {
+        document.getElementById("studentsList").innerHTML = `<p class="error">Error loading students: ${error.message}</p>`;
+      }
+    }
+
+    // ADD STUDENT
+    async function addStudent() {
+      const name = document.getElementById("name").value.trim();
+      const marks = document.getElementById("marks").value;
+      const messageDiv = document.getElementById("addMessage");
+
+      if (!name || !marks) {
+        messageDiv.innerHTML = `<p class="error">Please enter both name and marks.</p>`;
+        return;
+      }
+
+      try {
+        const res = await fetch(`${API_URL}/students`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ name, marks: parseInt(marks) })
+        });
+
+        if (!res.ok) throw new Error("Failed to add student");
+
+        const newStudent = await res.json();
+        messageDiv.innerHTML = `<p class="success">Student added successfully!</p>`;
+
+        document.getElementById("name").value = "";
+        document.getElementById("marks").value = "";
+
+        setTimeout(() => loadStudents(), 500);
+      } catch (error) {
+        messageDiv.innerHTML = `<p class="error">Error: ${error.message}</p>`;
+      }
+    }
+
+    // GET STUDENT BY ID
+    async function getStudentById() {
+      const id = document.getElementById("studentId").value;
+      const box = document.getElementById("singleStudent");
+
+      if (!id) {
+        box.innerHTML = `<p class="error">Please enter an ID</p>`;
+        return;
+      }
+
+      try {
+        const res = await fetch(`${API_URL}/students/${id}`);
+
+        if (res.status === 404) {
+          box.innerHTML = `<p class="error">Student not found</p>`;
+          return;
+        }
+
+        const student = await res.json();
+
+        box.innerHTML = `
+          <div class="student-box">
+            <b>ID:</b> ${student.id}<br>
+            <b>Name:</b> ${student.name}<br>
+            <b>Marks:</b> ${student.marks}
+          </div>
+        `;
+      } catch (error) {
+        box.innerHTML = `<p class="error">Error: ${error.message}</p>`;
+      }
+    }
+  </script>
+
+</body>
+</html>
